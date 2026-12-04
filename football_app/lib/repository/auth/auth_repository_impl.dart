@@ -56,8 +56,10 @@ class AuthRepositoryImpl implements AuthRepository {
       await _storage.deleteToken();
       return (loggedIn: false, session: null);
     } on NoInternetException {
+      debugPrint('restoreSession: no internet');
       return (loggedIn: true, session: null);
     } on RequestTimeOutException {
+      debugPrint('restoreSession: timeout');
       return (loggedIn: true, session: null);
     }
   }
@@ -235,5 +237,11 @@ class AuthRepositoryImpl implements AuthRepository {
     } on RequestTimeOutException {
       // same
     }
+  }
+
+  @override
+  Future<void> resendVerificationEmail(String email) {
+    // TODO: implement resendVerificationEmail
+    throw UnimplementedError();
   }
 }

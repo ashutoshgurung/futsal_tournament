@@ -140,7 +140,7 @@ void onChange(Change<AuthState> change) {
         emit(state.copyWith(
           status: AuthStatus.success,
           method: null,
-          session: r.session,
+          session: r.session ??state.session,
           message: null,
         ));
       }

@@ -39,4 +39,6 @@ abstract class AuthRepository {
 
   Future<void> verifyEmailToken(String token);
   Future<void> saveToken(String jwt);
+
+  Future<void> resendVerificationEmail(String email) async {}
 }

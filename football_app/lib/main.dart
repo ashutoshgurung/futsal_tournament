@@ -319,21 +319,23 @@ class _AppViewState extends State<_AppView> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-  routerConfig: _appRouter.router,
-  scaffoldMessengerKey: scaffoldMessengerKey,          // added
-  title: 'Football Tournament',
-  debugShowCheckedModeBanner: false,
-  theme: ThemeData(
-    scaffoldBackgroundColor: Colors.white,
-    canvasColor: Colors.white,
-  ),
-  themeMode: ThemeMode.light,
-  builder: (context, child) => DeepLinkListener(    // added wrapper
-    child: ColoredBox(
-      color: Colors.white,
-      child: child ?? const SizedBox.shrink(),
-    ),
-  ),
-);
+      scaffoldMessengerKey: scaffoldMessengerKey,
+      routerConfig: _appRouter.router,
+      // added
+      title: 'Football Tournament',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        scaffoldBackgroundColor: Colors.white,
+        canvasColor: Colors.white,
+      ),
+      themeMode: ThemeMode.light,
+      builder: (context, child) => DeepLinkListener(
+        // added wrapper
+        child: ColoredBox(
+          color: Colors.white,
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+    );
   }
 }

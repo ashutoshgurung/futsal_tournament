@@ -1,7 +1,7 @@
 class ApiConstants {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.144:5001',
+    defaultValue: 'http://192.168.0.3:5001',
   );
 
   // Endpoints

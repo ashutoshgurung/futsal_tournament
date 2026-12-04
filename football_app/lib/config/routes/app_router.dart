@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:football_app/bloc/auth/auth_bloc.dart';
 import 'package:football_app/bloc/auth/auth_state.dart';
@@ -40,6 +41,16 @@ class AppRouter {
       initialLocation: RouteNames.splash,
       refreshListenable: Listenable.merge([_authListenable, animationDone]),
       redirect: _redirect,
+      errorBuilder: (context, state) {
+        debugPrint('Router Error: ${state.error} | uri=${state.uri}');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) context.go(RouteNames.home);
+        });
+        return const Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(child: CircularProgressIndicator(color: Colors.green)),
+        );
+      },
       routes: [
         GoRoute(
           path: RouteNames.splash,
@@ -130,26 +141,42 @@ class AppRouter {
     final auth = authBloc.state;
     final loc = state.matchedLocation;
 
+    final isDeepLink =
+        state.uri.scheme == 'footballapp' ||
+        state.uri.host == 'verify-email' ||
+        loc == '/verify-email';
+
     if (!_authResolved &&
         auth.status != AuthStatus.initial &&
         auth.status != AuthStatus.loading) {
       _authResolved = true;
     }
 
-    // Stay on splash until animation AND first auth check are done.
-    if (!animationDone.value || !_authResolved) {
+    final ready = animationDone.value && _authResolved;
+
+    // Cold start: wait on splash until animation AND first auth check finish.
+    if (!ready) {
       return loc == RouteNames.splash ? null : RouteNames.splash;
     }
 
-    // Login in progress: don't move anyone.
+    // Auth is being refreshed (verification link, "I've verified", app resume).
+    // Stay where we are instead of treating the user as a guest.
     if (auth.status == AuthStatus.loading) return null;
 
     final loggedIn = auth.status == AuthStatus.success;
-    final isOrganizer = loggedIn && auth.session?.organization != null;
-    final landing = isOrganizer ? RouteNames.organizer : RouteNames.home;
+    final user = auth.session?.user;
+    final hasOrg = loggedIn && auth.session?.organization != null;
+    final wantsOrganizer = loggedIn && user?['role'] == 'organizer';
 
-    // Leave splash for everyone once both checks are done.
-    if (loc == RouteNames.splash) return landing;
+    final landing = hasOrg
+        ? RouteNames.organizer
+        : wantsOrganizer
+        ? RouteNames.becomeOrganizer
+        : RouteNames.home;
+
+    // Verification link opened the app: go straight to the right screen.
+    // The shell itself shows the lock screen or the full dashboard.
+    if (isDeepLink || loc == RouteNames.splash) return landing;
 
     // ---- Guest ----
     if (!loggedIn) {
@@ -159,14 +186,12 @@ class AppRouter {
 
     // ---- Logged in ----
     if (_authRoutes.contains(loc)) return landing;
-
-    // Just created an organization: leave the registration form.
-    if (isOrganizer && loc == RouteNames.becomeOrganizer) {
+    if (hasOrg && loc == RouteNames.becomeOrganizer)
       return RouteNames.organizer;
+    if (hasOrg && loc == RouteNames.home) return RouteNames.organizer;
+    if (!hasOrg && loc == RouteNames.organizer) {
+      return wantsOrganizer ? RouteNames.becomeOrganizer : RouteNames.home;
     }
-
-    if (isOrganizer && loc == RouteNames.home) return RouteNames.organizer;
-    if (!isOrganizer && loc == RouteNames.organizer) return RouteNames.home;
     return null;
   }
 

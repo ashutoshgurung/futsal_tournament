@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:football_app/bloc/auth/auth_bloc.dart';
 import 'package:football_app/bloc/auth/auth_event.dart';
@@ -32,14 +31,14 @@ class _VerifyEmailBannerState extends State<VerifyEmailBanner>
   }
 
   // User tapped the email link in the browser and came back to the app:
-  // reload /auth/me so emailVerified updates and the banner disappears.
+  // reload /auth/me so emailVerified updates (X turns into a tick).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _refresh();
   }
 
   void _refresh() {
-    context.read<AuthBloc>().add(const AuthEvent.appStarted());
+    context.read<AuthBloc>().add(const AuthEvent.sessionRefreshRequested());
   }
 
   void _snack(String message, {bool error = false}) {
@@ -83,11 +82,42 @@ class _VerifyEmailBannerState extends State<VerifyEmailBanner>
       buildWhen: (p, c) => p.session != c.session,
       builder: (context, state) {
         final user = state.session?.user;
-        if (user == null || user['emailVerified'] == true) {
-          return const SizedBox.shrink();
-        }
+        if (user == null) return const SizedBox.shrink();
+
+        final verified = user['emailVerified'] == true;
         final email = (user['email'] as String?) ?? '';
 
+        // ---- Verified: green tick ----
+        if (verified) {
+          return Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1C1C1E),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.green.withValues(alpha: 0.6)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Email verified',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // ---- Not verified: red X ----
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 12),
@@ -95,24 +125,18 @@ class _VerifyEmailBannerState extends State<VerifyEmailBanner>
           decoration: BoxDecoration(
             color: const Color(0xFF1C1C1E),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: Colors.orangeAccent.withValues(alpha: 0.6),
-            ),
+            border: Border.all(color: Colors.redAccent.withValues(alpha: 0.6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(
-                    Icons.mark_email_unread_outlined,
-                    color: Colors.orangeAccent,
-                    size: 20,
-                  ),
+                  const Icon(Icons.cancel, color: Colors.redAccent, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Verify your email',
+                      'Email not verified',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:football_app/bloc/auth/auth_bloc.dart';
 import 'package:football_app/bloc/auth/auth_event.dart';
@@ -203,7 +204,8 @@ class _BecomeOrganizerViewState extends State<_BecomeOrganizerView> {
         if (state.status == RegisterStatus.failure) {
           _showError(state.errorMessage ?? 'Something went wrong');
         } else if (state.status == RegisterStatus.success) {
-          _showSuccess('Organizer account created successfully!');
+          _showSuccess('Account created. Please verify your email. ');
+          
           this.context.read<AuthBloc>().add(const AuthEvent.appStarted());
           // The router redirect forwards organizers to /organizer.
         }
@@ -517,7 +519,10 @@ class _BecomeOrganizerViewState extends State<_BecomeOrganizerView> {
                               TextButton(
                                 onPressed: isSubmitting
                                     ? null
-                                    : () => context.push(RouteNames.signIn,extra:true),
+                                    : () => context.push(
+                                        RouteNames.signIn,
+                                        extra: true,
+                                      ),
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 6,
